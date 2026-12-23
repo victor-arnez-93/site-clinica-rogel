@@ -24,23 +24,33 @@
   var m=q('.menu'),n=q('#nav');
   if(m){m.onclick=function(){var a=n.classList.toggle('ab');m.setAttribute('aria-expanded',a)};n.onclick=function(){n.classList.remove('ab');m.setAttribute('aria-expanded',false)}}
   var cab=q('.cab');if(cab){var f=function(){cab.classList.toggle('fx',scrollY>40)};addEventListener('scroll',f,{passive:true});f()}
-  // mapa do rosto
-  var pts=qa('.ponto'),z=q('#mz'),corpo=q('#mc');
-  if(z){
-    var base=z.href,sel=[];
-    var troca=function(k,b){var i=sel.indexOf(k);if(i<0)sel.push(k);else sel.splice(i,1);b.setAttribute('aria-pressed',i<0);
-      if(!sel.length){z.href=base;q('#ml').textContent='Quero uma orientação';return}
-      var l=sel.length>1?sel.slice(0,-1).join(', ')+' e '+sel[sel.length-1]:sel[0];
-      z.href='https://wa.me/5511918312866?text='+encodeURIComponent('Olá! Vim pelo site e gostaria de uma avaliação sobre: '+l+'.');
-      q('#ml').textContent=sel.length>1?'Conversar sobre '+sel.length+' pontos':'Conversar sobre '+l};
-    var mostra=function(t,x){q('#mt').textContent=t;q('#md').innerHTML=x;ajusta([q('#md')])};
-    pts.forEach(function(b){b.onclick=function(){troca(b.dataset.n.toLowerCase(),b);mostra(b.dataset.t,b.dataset.d)}});
-    corpo.onclick=function(){troca('corpo',corpo);q('span',corpo).textContent=sel.indexOf('corpo')<0?'Incluir o corpo':'Corpo incluído';mostra('Harmonização corporal','Glúteo Master Rogel, bioestimulador e ultrassom focado. A avaliação mostra qual caminho combina com o seu corpo.')};
-  }
-  // tecnologias
-  var tb=qa('[role=tab]');
-  tb.forEach(function(t,i){t.onclick=function(){tb.forEach(function(o){var s=o===t;o.setAttribute('aria-selected',s);q('#'+o.getAttribute('aria-controls')).classList.toggle('on',s)});ajusta(qa('.pan.on .j'))};
-    t.onkeydown=function(e){var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(k){var o=tb[(i+k+tb.length)%tb.length];o.focus();o.click()}}});
+  // folhas: na página acendem com a rolagem; na bio, com o toque
+  var fol=q('.fol'),raiz=fol||q('.toque'),atual=-1;
+  function acende(i){if(!raiz||i===atual)return;atual=i;qa('[data-i]',raiz).forEach(function(e){e.classList.toggle('on',+e.dataset.i===i)});var j=q('.fp.on .j',raiz);if(j)ajusta([j])}
+  if(raiz){acende(0);qa('.alvo,.nomes button',raiz).forEach(function(b){b.onclick=function(){var i=+b.dataset.i;
+    if(!fol)return acende(i);var t=fol.getBoundingClientRect().top+scrollY,c=fol.offsetHeight-innerHeight;scrollTo({top:t+c*(i+.5)/5,behavior:'smooth'})}})}
+  // rolagem: folhas, frase e foto da recepção
+  var fr=qa('#frase span'),tela=q('#tela'),lu=q('.fg .emb'),pede=false;
+  function rola(){pede=false;var h=innerHeight,r;
+    if(fol){r=fol.getBoundingClientRect();var p=Math.min(1,Math.max(0,-r.top/(r.height-h)));acende(Math.min(4,Math.floor(p*5)));if(r.bottom>0&&r.top<h)lu.style.rotate=((p-.5)*7).toFixed(2)+'deg'}
+    if(fr.length){r=fr[0].parentNode.getBoundingClientRect();var k=(h*.92-r.top)/(r.height+h*.32);fr.forEach(function(s,i){s.classList.toggle('ok',k>i/fr.length)})}
+    if(tela&&innerWidth>900){r=tela.getBoundingClientRect();var g=Math.min(1,Math.max(0,1-(r.top-h*.12)/(h*.75))),m=(1-g)*Math.min(260,innerWidth*.16);tela.style.setProperty('--m',m+'px');tela.style.setProperty('--r',(1-g)*150+'px 12px 12px 12px')}}
+  function pedir(){if(!pede){pede=true;requestAnimationFrame(rola)}}
+  addEventListener('scroll',pedir,{passive:true});addEventListener('resize',pedir);rola();
+  // lista de cuidados
+  var it=qa('.it'),z=q('#cz');
+  if(z){var base=z.href,nada=q('#cs').textContent;it.forEach(function(b){b.onclick=function(){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+    var l=it.filter(function(x){return x.getAttribute('aria-pressed')==='true'}).map(function(x){return x.dataset.n});
+    if(!l.length){z.href=base;q('#cs').textContent=nada;return}
+    q('#cs').textContent=l.join(', ');var so=l.length===1&&l[0]==='Ainda não sei',m=l.filter(function(n){return n!=='Ainda não sei'}).map(function(n){return n.charAt(0).toLowerCase()+n.slice(1)});
+    z.href='https://wa.me/5511918312866?text='+encodeURIComponent(so?'Olá! Vim pelo site. Ainda não sei qual cuidado faz sentido para mim e gostaria de uma orientação.':'Olá! Vim pelo site e gostaria de uma avaliação sobre: '+m.join(', ')+'.')}})}
+  // pólen dourado da abertura
+  var cv=q('.polen');
+  if(cv&&!matchMedia('(prefers-reduced-motion:reduce)').matches){var cx=cv.getContext('2d'),W,H,pt=[],viva=true;
+    var med=function(){W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight};med();addEventListener('resize',med);
+    for(var i=0;i<(innerWidth<700?22:44);i++)pt.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*2.2,v:.00012+Math.random()*.0003,f:Math.random()*6.3});
+    if('IntersectionObserver' in window)new IntersectionObserver(function(e){var a=viva;viva=e[0].isIntersecting;if(viva&&!a)requestAnimationFrame(voa)}).observe(cv);
+    var voa=function(t){if(!viva)return;cx.clearRect(0,0,W,H);pt.forEach(function(p){p.y-=p.v;if(p.y<-.02){p.y=1.02;p.x=Math.random()}var a=.25+.45*Math.abs(Math.sin(t/1700+p.f));cx.fillStyle='rgba(251,226,170,'+a+')';cx.beginPath();cx.arc((p.x+Math.sin(t/4200+p.f)*.012)*W,p.y*H,p.r,0,6.3);cx.fill()});requestAnimationFrame(voa)};requestAnimationFrame(voa)}
   // vídeo com som
   var v=q('#vf'),p=q('#vp');
   if(v){p.onclick=function(){v.controls=true;v.play();p.hidden=true};v.onended=function(){v.controls=false;p.hidden=false;v.load()}}
